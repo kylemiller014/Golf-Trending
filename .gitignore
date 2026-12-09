@@ -1,0 +1,9 @@
+*.env
+*.csv
+*.xlsx
+**.log
+.Rproj.user
+.Rhistory
+.RData
+.Renviron
+.DS_Store

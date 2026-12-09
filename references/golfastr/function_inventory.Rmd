@@ -1,0 +1,92 @@
+---
+title: "golfastr Data Dictionary"
+author: "Kyle Miller"
+date: "2026-12-08"
+output: 
+  html_document:
+    number_sections: true
+    toc: true
+    toc_depth: 2
+---
+# Purpose
+Document the different data sets available from the golfastr package. Include the column names, data types, number of unique values, and NA values across all available data sets.
+
+# Load Required Packages
+```
+library(knitr)
+library(kableExtra)
+library(golfastr)
+library(dplyr)
+library(ggplot2)
+library(data.table)
+```
+```{r load-libraries, include = FALSE}
+library(knitr)
+library(kableExtra)
+library(golfastr)
+library(dplyr)
+library(ggplot2)
+library(data.table)
+```
+# Data Dictionary Function
+```{r get-dataset-info-func}
+# Define a function to generate relevant data set information 
+get_dataset_info <- function(input){
+  df <- as.data.frame(input)
+  
+  # Define data table
+  data.table(
+    column_name = names(df),
+    data_type = vapply(df, function(x) class(x)[1], character(1)),
+    rows = nrow(df),
+    non_missing = vapply(df, function(x) sum(!is.na(x)), integer(1)),
+    na_count = vapply(df, function(x) sum(is.na(x)), integer(1)),
+    pct_missing = round(
+      vapply(df, function(x) mean(is.na(x)), numeric(1)) * 100,
+      2
+    ),
+    unique_values    = vapply(df, data.table::uniqueN, integer(1)),
+    sample_values = vapply(df, function(x) {
+      vals <- unique(na.omit(x))
+      paste(head(vals, 3), collapse = ", ")
+    }, character(1))
+  )
+}
+```
+# Load Data
+Tournament data served from pre-built files on GitHub releases (updated daily), with automatic fallback to the live ESPN API.
+
+## Load Schedule - load_schedule()
+```{r load-schedule}
+schedule <- load_schedule(year = 2026, tour = "PGA")
+kable(get_dataset_info(schedule)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+## Load Leaderboard - load_leaderboard()
+```{r load-leaderboard}
+leaderboard <- load_leaderboard(year = 2026, tour = "PGA")
+kable(get_dataset_info(leaderboard)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Load Hole-by-Hole Scoring - load_holes()
+```{r load-hole-scoring}
+# Tournament is required 
+holes <- load_holes(year = 2026, tournament = "Sony" ,tour = "PGA")
+kable(get_dataset_info(holes)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Load Players - load_players()
+```{r load-players}
+players <- load_players(year = 2026, tour = "PGA")
+kable(get_dataset_info(players)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Load Strokes Gained Stats - load_strokes_gained()
+```{r load-strokes-gained}
+strokes_gained <- load_strokes_gained()
+kable(get_dataset_info(strokes_gained)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
