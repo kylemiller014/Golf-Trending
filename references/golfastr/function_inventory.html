@@ -598,14 +598,45 @@ load_players()</a></li>
 <li><a href="#load-strokes-gained-stats---load_strokes_gained" id="toc-load-strokes-gained-stats---load_strokes_gained"><span class="toc-section-number">4.5</span> Load Strokes Gained Stats -
 load_strokes_gained()</a></li>
 </ul></li>
+<li><a href="#shotlink" id="toc-shotlink"><span class="toc-section-number">5</span> ShotLink</a>
+<ul>
+<li><a href="#load-shot-level-data" id="toc-load-shot-level-data"><span class="toc-section-number">5.1</span> Load Shot-Level Data</a></li>
+<li><a href="#load-tee-times-and-pairings" id="toc-load-tee-times-and-pairings"><span class="toc-section-number">5.2</span> Load Tee Times and
+Pairings</a></li>
+<li><a href="#load-course-setup-by-round" id="toc-load-course-setup-by-round"><span class="toc-section-number">5.3</span> Load Course Setup by
+Round</a></li>
+<li><a href="#calculate-strokes-gained" id="toc-calculate-strokes-gained"><span class="toc-section-number">5.4</span> Calculate Strokes Gained</a></li>
+<li><a href="#summarize-strokes-gained" id="toc-summarize-strokes-gained"><span class="toc-section-number">5.5</span> Summarize Strokes Gained</a></li>
+</ul></li>
+<li><a href="#ids" id="toc-ids"><span class="toc-section-number">6</span> IDs</a>
+<ul>
+<li><a href="#load-player-ids" id="toc-load-player-ids"><span class="toc-section-number">6.1</span> Load Player IDs</a></li>
+<li><a href="#load-event-ids" id="toc-load-event-ids"><span class="toc-section-number">6.2</span> Load Event IDs</a></li>
+</ul></li>
+<li><a href="#analysis" id="toc-analysis"><span class="toc-section-number">7</span> Analysis</a>
+<ul>
+<li><a href="#player-season-summary" id="toc-player-season-summary"><span class="toc-section-number">7.1</span> Player Season Summary</a></li>
+<li><a href="#compare-players" id="toc-compare-players"><span class="toc-section-number">7.2</span> Compare Players</a></li>
+<li><a href="#leaderboard-snapshot" id="toc-leaderboard-snapshot"><span class="toc-section-number">7.3</span> Leaderboard Snapshot</a></li>
+<li><a href="#tournament-history" id="toc-tournament-history"><span class="toc-section-number">7.4</span> Tournament History</a></li>
+<li><a href="#field-strength" id="toc-field-strength"><span class="toc-section-number">7.5</span> Field Strength</a></li>
+<li><a href="#win-leaders" id="toc-win-leaders"><span class="toc-section-number">7.6</span> Win Leaders</a></li>
+<li><a href="#top-10-leaders" id="toc-top-10-leaders"><span class="toc-section-number">7.7</span> Top 10 Leaders</a></li>
+<li><a href="#made-cuts-percentage" id="toc-made-cuts-percentage"><span class="toc-section-number">7.8</span> Made Cuts Percentage</a></li>
+<li><a href="#scoring-average-leaders" id="toc-scoring-average-leaders"><span class="toc-section-number">7.9</span> Scoring Average Leaders</a></li>
+<li><a href="#player-results" id="toc-player-results"><span class="toc-section-number">7.10</span> Player Results</a></li>
+<li><a href="#major-championships" id="toc-major-championships"><span class="toc-section-number">7.11</span> Major Championships</a></li>
+<li><a href="#tournament-winners" id="toc-tournament-winners"><span class="toc-section-number">7.12</span> Tournament Winners</a></li>
+</ul></li>
 </ul>
 </div>
 
 <div id="purpose" class="section level1" number="1">
 <h1><span class="header-section-number">1</span> Purpose</h1>
-<p>Document the different data sets available from the golfastr package.
-Include the column names, data types, number of unique values, and NA
-values across all available data sets.</p>
+<p>Document the different data sets available from the
+<strong>golfastr</strong> package. Include the column names, data types,
+number of unique values, and NA values across all available data
+sets.</p>
 </div>
 <div id="load-required-packages" class="section level1" number="2">
 <h1><span class="header-section-number">2</span> Load Required
@@ -620,21 +651,32 @@ library(data.table)</code></pre>
 <div id="data-dictionary-function" class="section level1" number="3">
 <h1><span class="header-section-number">3</span> Data Dictionary
 Function</h1>
+<p>Quick function that reads in a <strong>golfastr</strong> tibble and
+provides summary information related to data types, NULL/NA values, and
+a few example values from each column.</p>
 <pre class="r"><code># Define a function to generate relevant data set information 
 get_dataset_info &lt;- function(input){
+  # Convert tibble to data frame
   df &lt;- as.data.frame(input)
   
   # Define data table
   data.table(
+    # Get column names
     column_name = names(df),
+    # Determine column data type
     data_type = vapply(df, function(x) class(x)[1], character(1)),
+    # Count number of rows
     rows = nrow(df),
+    # Count not null / NA values per column
     non_missing = vapply(df, function(x) sum(!is.na(x)), integer(1)),
+    # Count null / NA values per column
     na_count = vapply(df, function(x) sum(is.na(x)), integer(1)),
+    # Calculate the % of null / NA values per column
     pct_missing = round(
       vapply(df, function(x) mean(is.na(x)), numeric(1)) * 100,
       2
     ),
+    # Determine the number of unique values per column
     unique_values    = vapply(df, data.table::uniqueN, integer(1)),
     sample_values = vapply(df, function(x) {
       vals &lt;- unique(na.omit(x))
@@ -650,6 +692,12 @@ get_dataset_info &lt;- function(input){
 <div id="load-schedule---load_schedule" class="section level2" number="4.1">
 <h2><span class="header-section-number">4.1</span> Load Schedule -
 load_schedule()</h2>
+<p>Retrieves the tournament schedule for a given year and tour</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year -season year as integer; defaults to current year</li>
+<li>tour - “pga”, “lpga”, “euro” or “champions”; defaults to “pga”</li>
+</ul>
 <pre class="r"><code>schedule &lt;- load_schedule(year = 2026, tour = &quot;PGA&quot;)
 kable(get_dataset_info(schedule)) %&gt;%
    kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
@@ -793,6 +841,15 @@ Date
 <div id="load-leaderboard---load_leaderboard" class="section level2" number="4.2">
 <h2><span class="header-section-number">4.2</span> Load Leaderboard -
 load_leaderboard()</h2>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year as integer; defaults to current year</li>
+<li>tournament - either “event_id” or partial name match</li>
+<li>tour - “pga”, “lpga”, “euro” or “champions”; defaults to “pga”</li>
+<li>live - if TRUE, skip hosted data and fetch directly from ESPN API;
+defaults to FALSE</li>
+<li>event_id - ESPN event identifier</li>
+</ul>
 <pre class="r"><code>leaderboard &lt;- load_leaderboard(year = 2026, tour = &quot;PGA&quot;)
 kable(get_dataset_info(leaderboard)) %&gt;%
    kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
@@ -1040,8 +1097,20 @@ integer
 <div id="load-hole-by-hole-scoring---load_holes" class="section level2" number="4.3">
 <h2><span class="header-section-number">4.3</span> Load Hole-by-Hole
 Scoring - load_holes()</h2>
-<pre class="r"><code># Tournament is required 
-holes &lt;- load_holes(year = 2026, tournament = &quot;Sony&quot; ,tour = &quot;PGA&quot;)
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year as integer; defaults to current year</li>
+<li>tournament - either “event_id” or partial name match [REQUIRED
+FIELD]</li>
+<li>top_n - number of top finishers to include; default NULL returns
+all</li>
+<li>tour - “pga”, “lpga”, “euro” or “champions”; defaults to “pga”</li>
+<li>live - if TRUE, skip hosted data and fetch directly from ESPN API;
+defaults to FALSE</li>
+<li>event_id - ESPN event identifier</li>
+<li>athlete_id - ESPN Athlete identifier</li>
+</ul>
+<pre class="r"><code>holes &lt;- load_holes(year = 2026, tournament = &quot;Sony&quot; ,tour = &quot;PGA&quot;)
 kable(get_dataset_info(holes)) %&gt;%
    kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
 <table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
@@ -1600,6 +1669,11 @@ integer
 <div id="load-players---load_players" class="section level2" number="4.4">
 <h2><span class="header-section-number">4.4</span> Load Players -
 load_players()</h2>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year as integer; defaults to current year</li>
+<li>tour - “pga”, “lpga”, “euro” or “champions”; defaults to “pga”</li>
+</ul>
 <pre class="r"><code>players &lt;- load_players(year = 2026, tour = &quot;PGA&quot;)
 kable(get_dataset_info(players)) %&gt;%
    kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
@@ -1691,6 +1765,14 @@ A.J. Ewart, Aaron Rai, Aaron Wise
 <div id="load-strokes-gained-stats---load_strokes_gained" class="section level2" number="4.5">
 <h2><span class="header-section-number">4.5</span> Load Strokes Gained
 Stats - load_strokes_gained()</h2>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>player - optional player name filter (partial match,
+case-insensitive)</li>
+<li>use_bundled - if TRUE, skip download and use the data set bundled
+with the package; defaults to FALSE</li>
+<li>year - season year as integer; defaults to current year</li>
+</ul>
 <pre class="r"><code>strokes_gained &lt;- load_strokes_gained()
 kable(get_dataset_info(strokes_gained)) %&gt;%
    kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
@@ -2008,6 +2090,6031 @@ integer
 </td>
 <td style="text-align:left;">
 2019, 2020, 2021
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="shotlink" class="section level1" number="5">
+<h1><span class="header-section-number">5</span> ShotLink</h1>
+<p>Every stroke, tee time and pin position from the PGA Tour’s ShotLink
+feed, served from pre-built season files on GitHub releases.</p>
+<div id="load-shot-level-data" class="section level2" number="5.1">
+<h2><span class="header-section-number">5.1</span> Load Shot-Level
+Data</h2>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year as integer; defaults to current year</li>
+<li>tournament - optional PGA tournament ID or partial tournament name
+match</li>
+<li>player - optional player name filter (partial match,
+case-insensitive)</li>
+</ul>
+<pre class="r"><code>shots &lt;- load_shots(year = 2026, tournament = &quot;Sony&quot;)
+kable(get_dataset_info(shots)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+season
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+2026
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournament_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+R2026006
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournament_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+Sony Open in Hawaii
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+player_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+29535, 39975, 60004
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+player_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+Brice Garnett, Michael Kim, Jacob Bridgeman
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+round
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:left;">
+1, 2, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+course_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+006
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+hole
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+18
+</td>
+<td style="text-align:left;">
+1, 2, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+par
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+4, 3, 5
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+yardage
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+63
+</td>
+<td style="text-align:left;">
+495, 420, 409
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+hole_score
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:left;">
+4, 5, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+stroke
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+8
+</td>
+<td style="text-align:left;">
+1, 2, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+stroke_type
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+STROKE, DROP, PENALTY
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+distance
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1461
+</td>
+<td style="text-align:left;">
+295, 190, 20.6388888888889
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+distance_remaining
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+20002
+</td>
+<td style="text-align:right;">
+7075
+</td>
+<td style="text-align:right;">
+26.13
+</td>
+<td style="text-align:right;">
+1362
+</td>
+<td style="text-align:left;">
+208, 20.0555555555556, 0.5
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+from_location
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:left;">
+Tee Box, Primary Rough, Greenside Bunker
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+to_location
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+19
+</td>
+<td style="text-align:left;">
+Left Rough, Left Bunker, Right Green
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+from_code
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:left;">
+OTB, ORO, OGS
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+to_code
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+19
+</td>
+<td style="text-align:left;">
+ELR, ELB, ERG
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+final_stroke
+</td>
+<td style="text-align:left;">
+logical
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+FALSE, TRUE
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+play_by_play
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+18969
+</td>
+<td style="text-align:left;">
+295 yds to left rough, 208 yds to hole, 190 yds to left bunker, 60 ft 2
+in. to hole, 61 ft 11 in. to right green, 18 in. to hole
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+from_x
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27002
+</td>
+<td style="text-align:right;">
+75
+</td>
+<td style="text-align:right;">
+0.28
+</td>
+<td style="text-align:right;">
+19847
+</td>
+<td style="text-align:left;">
+0.10101637901375, 0.555493428271165, 0.891329978041795
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+from_y
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+26999
+</td>
+<td style="text-align:right;">
+78
+</td>
+<td style="text-align:right;">
+0.29
+</td>
+<td style="text-align:right;">
+19845
+</td>
+<td style="text-align:left;">
+0.845533451345989, 0.272915286260975, 0.19410027227602
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+to_x
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+27002
+</td>
+<td style="text-align:right;">
+75
+</td>
+<td style="text-align:right;">
+0.28
+</td>
+<td style="text-align:right;">
+20086
+</td>
+<td style="text-align:left;">
+0.555493428271165, 0.891329978041795, 0.926562760590888
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+to_y
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+26999
+</td>
+<td style="text-align:right;">
+78
+</td>
+<td style="text-align:right;">
+0.29
+</td>
+<td style="text-align:right;">
+20083
+</td>
+<td style="text-align:left;">
+0.272915286260975, 0.19410027227602, 0.222428828995281
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+club_speed
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+1928
+</td>
+<td style="text-align:right;">
+25149
+</td>
+<td style="text-align:right;">
+92.88
+</td>
+<td style="text-align:right;">
+1195
+</td>
+<td style="text-align:left;">
+107.79, 108.91, 107.08
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+ball_speed
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15507
+</td>
+<td style="text-align:right;">
+57.27
+</td>
+<td style="text-align:right;">
+4504
+</td>
+<td style="text-align:left;">
+162.81, 126.84, 157.64
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+smash_factor
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+1928
+</td>
+<td style="text-align:right;">
+25149
+</td>
+<td style="text-align:right;">
+92.88
+</td>
+<td style="text-align:right;">
+26
+</td>
+<td style="text-align:left;">
+1.51, 1.53, 1.5
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+spin_rate
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+4999
+</td>
+<td style="text-align:right;">
+22078
+</td>
+<td style="text-align:right;">
+81.54
+</td>
+<td style="text-align:right;">
+4740
+</td>
+<td style="text-align:left;">
+2497.95, 3740.82, 3974.67
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+spin_axis
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15507
+</td>
+<td style="text-align:right;">
+57.27
+</td>
+<td style="text-align:right;">
+4528
+</td>
+<td style="text-align:left;">
+-5.75, -8.2, -3.35
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+launch_angle
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15507
+</td>
+<td style="text-align:right;">
+57.27
+</td>
+<td style="text-align:right;">
+3067
+</td>
+<td style="text-align:left;">
+13.45, 14.55, 12.21
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+launch_direction
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15507
+</td>
+<td style="text-align:right;">
+57.27
+</td>
+<td style="text-align:right;">
+2049
+</td>
+<td style="text-align:left;">
+-0.88, 1.46, 1.36
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+apex_height
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15507
+</td>
+<td style="text-align:right;">
+57.27
+</td>
+<td style="text-align:right;">
+3117
+</td>
+<td style="text-align:left;">
+117.03, 71.69, 123.79
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+apex_range
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15507
+</td>
+<td style="text-align:right;">
+57.27
+</td>
+<td style="text-align:right;">
+7843
+</td>
+<td style="text-align:left;">
+537.99, 365.39, 512.47
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+apex_side
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15507
+</td>
+<td style="text-align:right;">
+57.27
+</td>
+<td style="text-align:right;">
+3143
+</td>
+<td style="text-align:left;">
+-29.69, -2.92, -3.41
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+flight_time
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+27077
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15507
+</td>
+<td style="text-align:right;">
+57.27
+</td>
+<td style="text-align:right;">
+9
+</td>
+<td style="text-align:left;">
+7, 6, 5
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="load-tee-times-and-pairings" class="section level2" number="5.2">
+<h2><span class="header-section-number">5.2</span> Load Tee Times and
+Pairings</h2>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year as integer; defaults to current year</li>
+<li>tournament - optional PGA tournament ID or partial tournament name
+match</li>
+<li>player - optional player name filter (partial match,
+case-insensitive)</li>
+</ul>
+<pre class="r"><code>tee_times &lt;- load_tee_times(year = 2026, tournament = &quot;Sony&quot;)
+kable(get_dataset_info(tee_times)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+season
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+2026
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournament_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+R2026006
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournament_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+Sony Open in Hawaii
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+round
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:left;">
+1, 2, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+group
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+40
+</td>
+<td style="text-align:left;">
+1, 11, 2
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tee_time
+</td>
+<td style="text-align:left;">
+POSIXct
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+114
+</td>
+<td style="text-align:left;">
+2026-01-15 17:10:00, 2026-01-15 17:21:00, 2026-01-15 17:32:00
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+timezone
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+Pacific/Honolulu
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+start_tee
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+1, 10
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+course_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+006
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+course_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+Waialae Country Club
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+player_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+29535, 39975, 60004
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+player_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+388
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+Brice Garnett, Michael Kim, Jacob Bridgeman
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="load-course-setup-by-round" class="section level2" number="5.3">
+<h2><span class="header-section-number">5.3</span> Load Course Setup by
+Round</h2>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year as integer; defaults to current year</li>
+<li>tournament - optional PGA tournament ID or partial tournament name
+match</li>
+</ul>
+<pre class="r"><code>course_setup &lt;- load_course_setup(year = 2026, tournament = &quot;Sony&quot;)
+kable(get_dataset_info(course_setup)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+season
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+2026
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournament_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+R2026006
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournament_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+Sony Open in Hawaii
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+round
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:left;">
+1, 2, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+course_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+006
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+hole
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+18
+</td>
+<td style="text-align:left;">
+1, 2, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+par
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+4, 3, 5
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+yardage
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+63
+</td>
+<td style="text-align:left;">
+495, 420, 409
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+pin_x
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:left;">
+0.554258141311902, 0.471502085792515, 0.423162954861684
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+pin_y
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+72
+</td>
+<td style="text-align:left;">
+0.625320957685306, 0.243241854337131, 0.583669232846063
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="calculate-strokes-gained" class="section level2" number="5.4">
+<h2><span class="header-section-number">5.4</span> Calculate Strokes
+Gained</h2>
+<p>Scores each shot from [load_shots()] against a baseline of how many
+strokes a PGA Tour player needs to hole out from a given lie and
+distance. A shot’s strokes gained is the expected strokes before it,
+minus the expected strokes after it, minus the strokes it cost (one,
+plus any penalty strokes before the next swing).</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>shots - a tibble from [load_shots()]; holes without a final stroke
+are dropped</li>
+<li>baseline - Optional data frame with columns lie, distance (yards)
+and expected (strokes to hole out) to use in place of the bundled PGA
+Tour baseline, for example one fit to a different tour.</li>
+</ul>
+<pre class="r"><code>strokes_gained_calc &lt;- calculate_strokes_gained(load_shots(2026, &quot;Sony&quot;))
+kable(get_dataset_info(strokes_gained_calc)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+season
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+2026
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournament_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+R2026006
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournament_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+Sony Open in Hawaii
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+player_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+06567, 24024, 24502
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+player_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+Vijay Singh, Zach Johnson, Adam Scott
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+round
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:left;">
+1, 2, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+course_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+006
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+hole
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+18
+</td>
+<td style="text-align:left;">
+1, 2, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+par
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+4, 3, 5
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+yardage
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+63
+</td>
+<td style="text-align:left;">
+495, 420, 409
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+hole_score
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:left;">
+4, 5, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+stroke
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+8
+</td>
+<td style="text-align:left;">
+1, 2, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+stroke_type
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+STROKE
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+distance
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1461
+</td>
+<td style="text-align:left;">
+270, 217, 14.5277777777778
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+distance_remaining
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+19791
+</td>
+<td style="text-align:right;">
+6980
+</td>
+<td style="text-align:right;">
+26.07
+</td>
+<td style="text-align:right;">
+1354
+</td>
+<td style="text-align:left;">
+230, 14.7777777777778, 0.25
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+from_location
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+9
+</td>
+<td style="text-align:left;">
+Tee Box, Fairway, Green
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+to_location
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+18
+</td>
+<td style="text-align:left;">
+Left Fairway, Right Green, Green
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+from_code
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+9
+</td>
+<td style="text-align:left;">
+OTB, OFW, OGR
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+to_code
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+18
+</td>
+<td style="text-align:left;">
+ELF, ERG, OGR
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+final_stroke
+</td>
+<td style="text-align:left;">
+logical
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+FALSE, TRUE
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+play_by_play
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+18776
+</td>
+<td style="text-align:left;">
+270 yds to left fairway, 230 yds to hole, 217 yds to right green, 44 ft
+4 in. to hole, Putt 43 ft 7 in., 9 in. to hole
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+from_x
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+19845
+</td>
+<td style="text-align:left;">
+0.10101637901375, 0.519603202940372, 0.904160753478132
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+from_y
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26769
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0.01
+</td>
+<td style="text-align:right;">
+19844
+</td>
+<td style="text-align:left;">
+0.845533451345989, 0.333087720337888, 0.257121760274298
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+to_x
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+19863
+</td>
+<td style="text-align:left;">
+0.519603202940372, 0.904160753478132, 0.925152107481204
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+to_y
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26769
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0.01
+</td>
+<td style="text-align:right;">
+19862
+</td>
+<td style="text-align:left;">
+0.333087720337888, 0.257121760274298, 0.223329051310207
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+club_speed
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+1928
+</td>
+<td style="text-align:right;">
+24843
+</td>
+<td style="text-align:right;">
+92.80
+</td>
+<td style="text-align:right;">
+1195
+</td>
+<td style="text-align:left;">
+108.26, 109.57, 108.68
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+ball_speed
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15201
+</td>
+<td style="text-align:right;">
+56.78
+</td>
+<td style="text-align:right;">
+4504
+</td>
+<td style="text-align:left;">
+162.99, 143.24, 164.93
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+smash_factor
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+1928
+</td>
+<td style="text-align:right;">
+24843
+</td>
+<td style="text-align:right;">
+92.80
+</td>
+<td style="text-align:right;">
+26
+</td>
+<td style="text-align:left;">
+1.51, 1.49, 1.46
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+spin_rate
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+4999
+</td>
+<td style="text-align:right;">
+21772
+</td>
+<td style="text-align:right;">
+81.33
+</td>
+<td style="text-align:right;">
+4740
+</td>
+<td style="text-align:left;">
+1758.91, 2182.61, 5200.08
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+spin_axis
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15201
+</td>
+<td style="text-align:right;">
+56.78
+</td>
+<td style="text-align:right;">
+4528
+</td>
+<td style="text-align:left;">
+-6.75, 2.54, 9.7
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+launch_angle
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15201
+</td>
+<td style="text-align:right;">
+56.78
+</td>
+<td style="text-align:right;">
+3067
+</td>
+<td style="text-align:left;">
+11.7, 13.18, 11.34
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+launch_direction
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15201
+</td>
+<td style="text-align:right;">
+56.78
+</td>
+<td style="text-align:right;">
+2049
+</td>
+<td style="text-align:left;">
+-1.34, 1.86, -1.19
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+apex_height
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15201
+</td>
+<td style="text-align:right;">
+56.78
+</td>
+<td style="text-align:right;">
+3117
+</td>
+<td style="text-align:left;">
+84.32, 107.05, 95.01
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+apex_range
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15201
+</td>
+<td style="text-align:right;">
+56.78
+</td>
+<td style="text-align:right;">
+7843
+</td>
+<td style="text-align:left;">
+487.73, 430.48, 511.78
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+apex_side
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15201
+</td>
+<td style="text-align:right;">
+56.78
+</td>
+<td style="text-align:right;">
+3143
+</td>
+<td style="text-align:left;">
+-26.05, 20.24, 21.32
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+flight_time
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+11570
+</td>
+<td style="text-align:right;">
+15201
+</td>
+<td style="text-align:right;">
+56.78
+</td>
+<td style="text-align:right;">
+9
+</td>
+<td style="text-align:left;">
+6, 7, 5
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+start_lie
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:left;">
+tee, fairway, green
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+start_distance
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1401
+</td>
+<td style="text-align:left;">
+495, 230, 14.7777777777778
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+strokes_used
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+1, 2
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+expected_before
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1929
+</td>
+<td style="text-align:left;">
+4.20634926050153, 3.09601496330239, 1.82253748866984
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+expected_after
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1891
+</td>
+<td style="text-align:left;">
+3.09601496330239, 1.82253748866984, 0.978235258678763
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+sg
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+10770
+</td>
+<td style="text-align:left;">
+0.110334297199137, 0.273477474632557, -0.155697770008926
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+sg_category
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+26771
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:left;">
+off_tee, approach, putt
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="summarize-strokes-gained" class="section level2" number="5.5">
+<h2><span class="header-section-number">5.5</span> Summarize Strokes
+Gained</h2>
+<p>Adds up shot-level strokes gained from [calculate_strokes_gained()]
+and adjusts each category to the field: in every round, each category is
+measured against the average of the players on the same course, so the
+four categories add up to the total and a round’s total equals the
+strokes the player beat the field average by. Only complete 18-hole
+rounds are used, and team events (Zurich Classic, Presidents Cup) are
+left out.</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>sg - a tibble from [calculate_Strokes_gained()]</li>
+<li>by - One of “round” (one row per player per round), “tournament” or
+“season” (per-round averages for each player).</li>
+</ul>
+<pre class="r"><code>strokes_gained_summary &lt;- summarise_strokes_gained(strokes_gained_calc, by = &quot;tournament&quot;)
+kable(get_dataset_info(strokes_gained_summary)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+season
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+2026
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournament_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+R2026006
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+player_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+59095, 59018, 36699
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+player_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+Chris Gotterup, Ryan Gerard, Patrick Rodgers
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+rounds
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+4, 1, 2
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+sg_ott
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+0.774795703292739, 0.551563474415168, 0.332633681776389
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+sg_app
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+0.226036013466378, 1.49689116467691, 1.27318173403695
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+sg_arg
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+0.714541752972673, 0.318532255912079, -0.0371172376012903
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+sg_putt
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+1.50237673845959, 0.350763313187232, 0.899052029979333
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+sg_t2g
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:left;">
+1.71537346973179, 2.36698689500415, 1.56869817821205
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+sg_total
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+120
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+89
+</td>
+<td style="text-align:left;">
+3.21775020819138, 2.71775020819138, 2.46775020819138
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="ids" class="section level1" number="6">
+<h1><span class="header-section-number">6</span> IDs</h1>
+<p>Link ESPN IDs to PGA Tour IDs</p>
+<div id="load-player-ids" class="section level2" number="6.1">
+<h2><span class="header-section-number">6.1</span> Load Player IDs</h2>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>player - optional player name filter (partial match,
+case-insensitive)</li>
+</ul>
+<pre class="r"><code>players &lt;- load_player_ids()
+kable(get_dataset_info(players)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+player_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:left;">
+A.J. Ewart, Aaron Rai, Aaron Wise
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+espn_player_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:left;">
+5075652, 10906, 10577
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+pga_player_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:left;">
+50286, 46414, 49964
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+first_season
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+2026
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+last_season
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+2026
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+events_matched
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:right;">
+356
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+29
+</td>
+<td style="text-align:left;">
+27, 18, 19
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="load-event-ids" class="section level2" number="6.2">
+<h2><span class="header-section-number">6.2</span> Load Event IDs</h2>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year as integer; optional season filter</li>
+</ul>
+<pre class="r"><code>events &lt;- load_event_ids()
+kable(get_dataset_info(events)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+espn_tournament_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:left;">
+401811929, 401811931, 401811930
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+pga_tournament_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:left;">
+R2026002, R2026003, R2026004
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+year
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+2026
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournament_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:left;">
+The American Express, WM Phoenix Open, Farmers Insurance Open
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+pga_tournament_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:left;">
+The American Express, WM Phoenix Open, Farmers Insurance Open
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+start_date
+</td>
+<td style="text-align:left;">
+Date
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+41
+</td>
+<td style="text-align:left;">
+2026-01-22, 2026-02-05, 2026-01-29
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+field_overlap
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:left;">
+0.994, 0.992, 0.993
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="analysis" class="section level1" number="7">
+<h1><span class="header-section-number">7</span> Analysis</h1>
+<p>Summaries and leaders. Pass a tibble from load_leaderboard() via the
+data argument, or a local file via file_path.</p>
+<div id="player-season-summary" class="section level2" number="7.1">
+<h2><span class="header-section-number">7.1</span> Player Season
+Summary</h2>
+<p>Get aggregate statistics for a player’s season</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>name - player name (partial match)</li>
+<li>year - optional year filter</li>
+<li>file_path - path to data file (.rds or .parquet)</li>
+<li>data - optional leaderboard data frame; use this instead of
+‘file_path’ when the data is already in memory</li>
+</ul>
+<pre class="r"><code>scottie_summary &lt;- player_summary(&quot;Scheffler&quot;, data = leaderboard)
+kable(get_dataset_info(scottie_summary)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+player
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+Scottie Scheffler
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournaments
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+21
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+wins
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+4
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+top_5
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+13
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+top_10
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+14
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+top_25
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+19
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+avg_finish
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+11.4
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+best_finish
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+1
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+worst_finish
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+99
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="compare-players" class="section level2" number="7.2">
+<h2><span class="header-section-number">7.2</span> Compare Players</h2>
+<p>Side-by-side comparison of multiple players</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>players - vector of player names</li>
+<li>year - optional year filter</li>
+<li>file_path - path to data file (.rds or .parquet)</li>
+<li>data - optional leaderboard data frame; use this instead of
+‘file_path’ when the data is already in memory</li>
+</ul>
+<pre class="r"><code>rory_vs_scottie &lt;- compare_players(c(&quot;Scheffler&quot;, &quot;McIlroy&quot;), data = leaderboard)
+kable(get_dataset_info(rory_vs_scottie)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+player
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+Scottie Scheffler, Rory McIlroy
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournaments
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+21, 14
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+wins
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+4, 1
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+top_5
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+13, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+top_10
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+14, 6
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+top_25
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+19, 9
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+avg_finish
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+11.4, 24.4
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+best_finish
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+1
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+worst_finish
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+99, 71
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="leaderboard-snapshot" class="section level2" number="7.3">
+<h2><span class="header-section-number">7.3</span> Leaderboard
+Snapshot</h2>
+<p>Get a compact leaderboard for display</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>tournament - tournament name</li>
+<li>year - season year</li>
+<li>top_n - number of players to show; default == 10</li>
+<li>file_path - path to data file (.rds or .parquet)</li>
+<li>data - optional leaderboard data frame; use this instead of
+‘file_path’ when the data is already in memory</li>
+</ul>
+<pre class="r"><code>leaderboard &lt;- load_leaderboard(year = 2026, tour = &quot;PGA&quot;)
+rbc_heritage_leaderboard &lt;- leaderboard(&quot;RBC&quot;, 2026, data = leaderboard)
+kable(get_dataset_info(rbc_heritage_leaderboard)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+Pos
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:left;">
+1, 2, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Player
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+9
+</td>
+<td style="text-align:left;">
+Matt Fitzpatrick, Bud Cauley, Scottie Scheffler
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Score
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:left;">
+-19, -17, -18
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Total
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+6
+</td>
+<td style="text-align:left;">
+266, 263, 265
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="tournament-history" class="section level2" number="7.4">
+<h2><span class="header-section-number">7.4</span> Tournament
+History</h2>
+<p>Get historical results for a specific tournament</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>tournament - tournament name (partial match)</li>
+<li>file_path - path to data file (.rds or .parquet)</li>
+<li>data - optional leaderboard data frame; use this instead of
+‘file_path’ when the data is already in memory</li>
+</ul>
+<pre class="r"><code>leaderboard &lt;- load_leaderboard(year = 2026, tour = &quot;PGA&quot;)
+rbc_heritage_2026 &lt;- tournament_history(&quot;RBC&quot;, data = leaderboard)
+kable(get_dataset_info(rbc_heritage_2026)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+Year
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+2026
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Tournament
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+RBC Heritage, RBC Canadian Open
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Winner
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+Matt Fitzpatrick, Bud Cauley
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Score
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+-19, -17
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Total
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+266, 263
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="field-strength" class="section level2" number="7.5">
+<h2><span class="header-section-number">7.5</span> Field Strength</h2>
+<p>Analyze the strength of a tournament field</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>tournament - tournament name</li>
+<li>year - season year</li>
+<li>file_path - path to data file (.rds or .parquet)</li>
+<li>data - optional leaderboard data frame; use this instead of
+‘file_path’ when the data is already in memory</li>
+</ul>
+<pre class="r"><code>leaderboard &lt;- load_leaderboard(year = 2026, tour = &quot;PGA&quot;)
+rbc_heritage_field_strength &lt;- field_strength(&quot;RBC&quot;,2026, data = leaderboard)
+kable(get_dataset_info(rbc_heritage_field_strength)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+tournament
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+RBC Heritage
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+field_size
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+229
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+winning_score
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+266
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+cut_line
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+282
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+scoring_avg
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+233
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="win-leaders" class="section level2" number="7.6">
+<h2><span class="header-section-number">7.6</span> Win Leaders</h2>
+<p>Get players with most wins</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year</li>
+<li>top_n - number of players to show; default == 10</li>
+<li>file_path - path to data file (.rds or .parquet)</li>
+<li>data - optional leaderboard data frame; use this instead of
+‘file_path’ when the data is already in memory</li>
+</ul>
+<pre class="r"><code>leaderboard &lt;- load_leaderboard(year = 2026, tour = &quot;PGA&quot;)
+pga_win_leaders &lt;- win_leaders(data = leaderboard)
+kable(get_dataset_info(pga_win_leaders)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+player
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:left;">
+Scottie Scheffler, Chris Gotterup, Wyndham Clark
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+wins
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:left;">
+4, 3, 2
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="top-10-leaders" class="section level2" number="7.7">
+<h2><span class="header-section-number">7.7</span> Top 10 Leaders</h2>
+<p>Get players with the most top 10 finishes</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year</li>
+<li>min_events - minimum events played</li>
+<li>top_n - number of players to show; default == 10</li>
+<li>file_path - path to data file (.rds or .parquet)</li>
+<li>data - optional leaderboard data frame; use this instead of
+‘file_path’ when the data is already in memory</li>
+</ul>
+<pre class="r"><code>leaderboard &lt;- load_leaderboard(year = 2026, tour = &quot;PGA&quot;)
+top10_pga_leaders &lt;- top10_leaders(data = leaderboard)
+kable(get_dataset_info(top10_pga_leaders)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+display_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:left;">
+Scottie Scheffler, Si Woo Kim, Jacob Bridgeman
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+events
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:left;">
+97, 101, 102
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+top_10s
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:left;">
+14, 12, 8
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+top_10_pct
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+8
+</td>
+<td style="text-align:left;">
+14.4, 11.9, 7.8
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="made-cuts-percentage" class="section level2" number="7.8">
+<h2><span class="header-section-number">7.8</span> Made Cuts
+Percentage</h2>
+<p>Get players by percentage of cuts made</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year</li>
+<li>min_events - minimum events played</li>
+<li>top_n - number of players to show; default == 10</li>
+<li>file_path - path to data file (.rds or .parquet)</li>
+<li>data - optional leaderboard data frame; use this instead of
+‘file_path’ when the data is already in memory</li>
+</ul>
+<pre class="r"><code>leaderboard &lt;- load_leaderboard(year = 2026, tour = &quot;PGA&quot;)
+made_cuts_pga_leaders &lt;- made_cuts_leaders(data = leaderboard)
+kable(get_dataset_info(made_cuts_pga_leaders)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+player
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:left;">
+Jacob Bridgeman, Ryan Gerard, Nick Taylor
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+events
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:left;">
+102, 104, 101
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+cuts_made
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+24, 23, 22
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+cut_pct
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+6
+</td>
+<td style="text-align:left;">
+23.5, 23.1, 22.8
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="scoring-average-leaders" class="section level2" number="7.9">
+<h2><span class="header-section-number">7.9</span> Scoring Average
+Leaders</h2>
+<p>Get players with the best scoring average</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year</li>
+<li>min_events - minimum events played</li>
+<li>top_n - number of players to show; default == 10</li>
+<li>file_path - path to data file (.rds or .parquet)</li>
+<li>data - optional leaderboard data frame; use this instead of
+‘file_path’ when the data is already in memory</li>
+</ul>
+<pre class="r"><code>leaderboard &lt;- load_leaderboard(year = 2026, tour = &quot;PGA&quot;)
+pga_scoring_avg_leaders &lt;- scoring_avg_leaders(data = leaderboard)</code></pre>
+<pre><code>## Warning in min(pdata$total_score, na.rm = TRUE): no non-missing arguments to
+## min; returning Inf</code></pre>
+<pre><code>## Warning in max(pdata$total_score, na.rm = TRUE): no non-missing arguments to
+## max; returning -Inf</code></pre>
+<pre class="r"><code>kable(get_dataset_info(pga_scoring_avg_leaders)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+player
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:left;">
+Daniel Gavins, C.T. Pan, Yuta Sugiura
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+events
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:left;">
+76, 77, 75
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+scoring_avg
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:left;">
+113, 124.33, 130
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+best_score
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:left;">
+78, 95, 130
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+worst_score
+</td>
+<td style="text-align:left;">
+numeric
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:left;">
+148, 140, 130
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="player-results" class="section level2" number="7.10">
+<h2><span class="header-section-number">7.10</span> Player Results</h2>
+<p>Look up a player’s results across tournaments</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>name - player name (partial match, case-insensitive)</li>
+<li>file_path - path to data file (.rds or .parquet)</li>
+<li>data - optional leaderboard data frame; use this instead of
+‘file_path’ when the data is already in memory</li>
+</ul>
+<pre class="r"><code>leaderboard &lt;- load_leaderboard(year = 2026, tour = &quot;PGA&quot;)
+scotties_results &lt;- get_player(&quot;Scheffler&quot;, data = leaderboard)
+kable(get_dataset_info(scotties_results)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+tournament_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:left;">
+The American Express, WM Phoenix Open, AT&amp;T Pebble Beach Pro-Am
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+position
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:left;">
+1, 3, 4
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+score_display
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+16
+</td>
+<td style="text-align:left;">
+-27, -15, -20
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+total_score
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+17
+</td>
+<td style="text-align:left;">
+261, 269, 268
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+display_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+Scottie Scheffler
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+event_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:left;">
+401811929, 401811931, 401811932
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+year
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+2026
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="major-championships" class="section level2" number="7.11">
+<h2><span class="header-section-number">7.11</span> Major
+Championships</h2>
+<p>Get results from four major championships</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year</li>
+<li>file_path - path to data file (.rds or .parquet)</li>
+<li>data - optional leaderboard data frame; use this instead of
+‘file_path’ when the data is already in memory</li>
+</ul>
+<pre class="r"><code>leaderboard &lt;- load_leaderboard(year = 2026, tour = &quot;PGA&quot;)
+major_champs_2026 &lt;- get_majors(2026, data = leaderboard)
+kable(get_dataset_info(major_champs_2026)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+position
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+156
+</td>
+<td style="text-align:left;">
+1, 2, 3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+player_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+239
+</td>
+<td style="text-align:left;">
+3470, 9478, 5553
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+player_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+239
+</td>
+<td style="text-align:left;">
+Rory McIlroy, Scottie Scheffler, Tyrrell Hatton
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+total_score
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+46
+</td>
+<td style="text-align:left;">
+276, 277, 278
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+score_to_par
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+35
+</td>
+<td style="text-align:left;">
+-12, -11, -10
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournament_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+401811941, 401811947, 401811952
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+tournament_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+Masters Tournament, PGA Championship, U.S. Open
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+year
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+2026
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+display_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+239
+</td>
+<td style="text-align:left;">
+Rory McIlroy, Scottie Scheffler, Tyrrell Hatton
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+event_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+401811941, 401811947, 401811952
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+score_display
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+403
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+35
+</td>
+<td style="text-align:left;">
+-12, -11, -10
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="tournament-winners" class="section level2" number="7.12">
+<h2><span class="header-section-number">7.12</span> Tournament
+Winners</h2>
+<p>Get all tournament winners from the leaderboard data</p>
+<p><strong>Arguments:</strong></p>
+<ul>
+<li>year - season year</li>
+<li>file_path - path to data file (.rds or .parquet)</li>
+<li>data - optional leaderboard data frame; use this instead of
+‘file_path’ when the data is already in memory</li>
+</ul>
+<pre class="r"><code>leaderboard &lt;- load_leaderboard(year = 2026, tour = &quot;PGA&quot;)
+tourny_wins_2026 &lt;- get_winners(2026, data = leaderboard)
+kable(get_dataset_info(tourny_wins_2026)) %&gt;%
+   kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;))</code></pre>
+<table class="table table-striped table-hover table-condensed" style="color: black; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+column_name
+</th>
+<th style="text-align:left;">
+data_type
+</th>
+<th style="text-align:right;">
+rows
+</th>
+<th style="text-align:right;">
+non_missing
+</th>
+<th style="text-align:right;">
+na_count
+</th>
+<th style="text-align:right;">
+pct_missing
+</th>
+<th style="text-align:right;">
+unique_values
+</th>
+<th style="text-align:left;">
+sample_values
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+tournament_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:left;">
+Sony Open in Hawaii, The American Express, Farmers Insurance Open
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+display_name
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:right;">
+45
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+4.26
+</td>
+<td style="text-align:right;">
+34
+</td>
+<td style="text-align:left;">
+Chris Gotterup, Scottie Scheffler, Justin Rose
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+score_display
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+20
+</td>
+<td style="text-align:left;">
+-16, -27, -23
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+total_score
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:right;">
+46
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+2.13
+</td>
+<td style="text-align:right;">
+19
+</td>
+<td style="text-align:left;">
+264, 261, 265
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+event_id
+</td>
+<td style="text-align:left;">
+character
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:left;">
+401811928, 401811929, 401811930
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+year
+</td>
+<td style="text-align:left;">
+integer
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.00
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+2026
 </td>
 </tr>
 </tbody>

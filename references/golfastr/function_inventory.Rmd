@@ -9,7 +9,7 @@ output:
     toc_depth: 2
 ---
 # Purpose
-Document the different data sets available from the golfastr package. Include the column names, data types, number of unique values, and NA values across all available data sets.
+Document the different data sets available from the __golfastr__ package. Include the column names, data types, number of unique values, and NA values across all available data sets.
 
 # Load Required Packages
 ```
@@ -29,22 +29,31 @@ library(ggplot2)
 library(data.table)
 ```
 # Data Dictionary Function
+Quick function that reads in a __golfastr__ tibble and provides summary information related to data types, NULL/NA values, and a few example values from each column.
 ```{r get-dataset-info-func}
 # Define a function to generate relevant data set information 
 get_dataset_info <- function(input){
+  # Convert tibble to data frame
   df <- as.data.frame(input)
   
   # Define data table
   data.table(
+    # Get column names
     column_name = names(df),
+    # Determine column data type
     data_type = vapply(df, function(x) class(x)[1], character(1)),
+    # Count number of rows
     rows = nrow(df),
+    # Count not null / NA values per column
     non_missing = vapply(df, function(x) sum(!is.na(x)), integer(1)),
+    # Count null / NA values per column
     na_count = vapply(df, function(x) sum(is.na(x)), integer(1)),
+    # Calculate the % of null / NA values per column
     pct_missing = round(
       vapply(df, function(x) mean(is.na(x)), numeric(1)) * 100,
       2
     ),
+    # Determine the number of unique values per column
     unique_values    = vapply(df, data.table::uniqueN, integer(1)),
     sample_values = vapply(df, function(x) {
       vals <- unique(na.omit(x))
@@ -57,12 +66,27 @@ get_dataset_info <- function(input){
 Tournament data served from pre-built files on GitHub releases (updated daily), with automatic fallback to the live ESPN API.
 
 ## Load Schedule - load_schedule()
+
+Retrieves the tournament schedule for a given year and tour
+
+__Arguments:__
+
+* year -season year as integer; defaults to current year
+* tour - "pga", "lpga", "euro" or "champions"; defaults to "pga"
 ```{r load-schedule}
 schedule <- load_schedule(year = 2026, tour = "PGA")
 kable(get_dataset_info(schedule)) %>%
    kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
 ```
 ## Load Leaderboard - load_leaderboard()
+
+__Arguments:__
+
+* year - season year as integer; defaults to current year
+* tournament - either "event_id" or partial name match
+* tour - "pga", "lpga", "euro" or "champions"; defaults to "pga"
+* live - if TRUE, skip hosted data and fetch directly from ESPN API; defaults to FALSE
+* event_id - ESPN event identifier
 ```{r load-leaderboard}
 leaderboard <- load_leaderboard(year = 2026, tour = "PGA")
 kable(get_dataset_info(leaderboard)) %>%
@@ -70,14 +94,28 @@ kable(get_dataset_info(leaderboard)) %>%
 ```
 
 ## Load Hole-by-Hole Scoring - load_holes()
+
+__Arguments:__
+
+* year - season year as integer; defaults to current year
+* tournament - either "event_id" or partial name match [REQUIRED FIELD]
+* top_n - number of top finishers to include; default NULL returns all
+* tour - "pga", "lpga", "euro" or "champions"; defaults to "pga"
+* live - if TRUE, skip hosted data and fetch directly from ESPN API; defaults to FALSE
+* event_id - ESPN event identifier
+* athlete_id - ESPN Athlete identifier
 ```{r load-hole-scoring}
-# Tournament is required 
 holes <- load_holes(year = 2026, tournament = "Sony" ,tour = "PGA")
 kable(get_dataset_info(holes)) %>%
    kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
 ```
 
 ## Load Players - load_players()
+
+__Arguments:__
+
+* year - season year as integer; defaults to current year
+* tour - "pga", "lpga", "euro" or "champions"; defaults to "pga"
 ```{r load-players}
 players <- load_players(year = 2026, tour = "PGA")
 kable(get_dataset_info(players)) %>%
@@ -85,8 +123,318 @@ kable(get_dataset_info(players)) %>%
 ```
 
 ## Load Strokes Gained Stats - load_strokes_gained()
+
+__Arguments:__
+
+* player - optional player name filter (partial match, case-insensitive)
+* use_bundled - if TRUE, skip download and use the data set bundled with the package; defaults to FALSE
+* year - season year as integer; defaults to current year
 ```{r load-strokes-gained}
 strokes_gained <- load_strokes_gained()
 kable(get_dataset_info(strokes_gained)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+# ShotLink
+Every stroke, tee time and pin position from the PGA Tour’s ShotLink feed, served from pre-built season files on GitHub releases.
+
+## Load Shot-Level Data
+
+__Arguments:__
+
+* year - season year as integer; defaults to current year
+* tournament - optional PGA tournament ID or partial tournament name match
+* player - optional player name filter (partial match, case-insensitive)
+
+```{r load-shot-level-data}
+shots <- load_shots(year = 2026, tournament = "Sony")
+kable(get_dataset_info(shots)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Load Tee Times and Pairings
+
+__Arguments:__
+
+* year - season year as integer; defaults to current year
+* tournament - optional PGA tournament ID or partial tournament name match
+* player - optional player name filter (partial match, case-insensitive)
+
+```{r load-tee-time-pairings}
+tee_times <- load_tee_times(year = 2026, tournament = "Sony")
+kable(get_dataset_info(tee_times)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Load Course Setup by Round
+
+__Arguments:__
+
+* year - season year as integer; defaults to current year
+* tournament - optional PGA tournament ID or partial tournament name match
+
+```{r load-course-setup}
+course_setup <- load_course_setup(year = 2026, tournament = "Sony")
+kable(get_dataset_info(course_setup)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Calculate Strokes Gained
+Scores each shot from [load_shots()] against a baseline of how many strokes a PGA Tour player needs to hole out from a given lie and distance. A shot's strokes gained is the expected strokes before it, minus the expected strokes after it, minus the strokes it cost (one, plus any penalty strokes before the next swing).
+
+__Arguments:__
+
+* shots - a tibble from [load_shots()]; holes without a final stroke are dropped
+* baseline - Optional data frame with columns lie, distance (yards) and expected (strokes to hole out) to use in place of the bundled PGA Tour baseline, for example one fit to a different tour.
+
+```{r calc-strokes-gained}
+strokes_gained_calc <- calculate_strokes_gained(load_shots(2026, "Sony"))
+kable(get_dataset_info(strokes_gained_calc)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Summarize Strokes Gained
+Adds up shot-level strokes gained from [calculate_strokes_gained()] and adjusts each category to the field: in every round, each category is measured against the average of the players on the same course, so the four categories add up to the total and a round's total equals the strokes the player beat the field average by. Only complete 18-hole rounds are used, and team events (Zurich Classic, Presidents Cup) are left out.
+
+__Arguments:__
+
+* sg - a tibble from [calculate_Strokes_gained()]
+* by - One of "round" (one row per player per round), "tournament" or "season" (per-round averages for each player).
+
+```{r summarize-strokes-gained}
+strokes_gained_summary <- summarise_strokes_gained(strokes_gained_calc, by = "tournament")
+kable(get_dataset_info(strokes_gained_summary)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+# IDs
+Link ESPN IDs to PGA Tour IDs
+
+## Load Player IDs
+
+__Arguments:__
+
+* player - optional player name filter (partial match, case-insensitive)
+
+```{r load-player-ids}
+players <- load_player_ids()
+kable(get_dataset_info(players)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Load Event IDs
+
+__Arguments:__
+
+* year - season year as integer; optional season filter
+
+```{r load-event-ids}
+events <- load_event_ids()
+kable(get_dataset_info(events)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+# Analysis
+Summaries and leaders. Pass a tibble from load_leaderboard() via the data argument, or a local file via file_path.
+
+## Player Season Summary
+Get aggregate statistics for a player's season
+
+__Arguments:__
+
+* name - player name (partial match)
+* year - optional year filter
+* file_path - path to data file (.rds or .parquet)
+* data - optional leaderboard data frame; use this instead of 'file_path' when the data is already in memory
+
+```{r player-summary}
+scottie_summary <- player_summary("Scheffler", data = leaderboard)
+kable(get_dataset_info(scottie_summary)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Compare Players
+Side-by-side comparison of multiple players
+
+__Arguments:__
+
+* players - vector of player names
+* year - optional year filter
+* file_path - path to data file (.rds or .parquet)
+* data - optional leaderboard data frame; use this instead of 'file_path' when the data is already in memory
+
+```{r compare-players}
+rory_vs_scottie <- compare_players(c("Scheffler", "McIlroy"), data = leaderboard)
+kable(get_dataset_info(rory_vs_scottie)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Leaderboard Snapshot
+Get a compact leaderboard for display
+
+__Arguments:__
+
+* tournament - tournament name
+* year - season year
+* top_n - number of players to show; default == 10
+* file_path - path to data file (.rds or .parquet)
+* data - optional leaderboard data frame; use this instead of 'file_path' when the data is already in memory
+
+```{r leaderboard-snapshot}
+leaderboard <- load_leaderboard(year = 2026, tour = "PGA")
+rbc_heritage_leaderboard <- leaderboard("RBC", 2026, data = leaderboard)
+kable(get_dataset_info(rbc_heritage_leaderboard)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Tournament History
+Get historical results for a specific tournament
+
+__Arguments:__
+
+* tournament - tournament name (partial match)
+* file_path - path to data file (.rds or .parquet)
+* data - optional leaderboard data frame; use this instead of 'file_path' when the data is already in memory
+
+```{r tournament-history}
+leaderboard <- load_leaderboard(year = 2026, tour = "PGA")
+rbc_heritage_2026 <- tournament_history("RBC", data = leaderboard)
+kable(get_dataset_info(rbc_heritage_2026)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Field Strength
+Analyze the strength of a tournament field
+
+__Arguments:__
+
+* tournament - tournament name
+* year - season year
+* file_path - path to data file (.rds or .parquet)
+* data - optional leaderboard data frame; use this instead of 'file_path' when the data is already in memory
+
+```{r field-strength}
+leaderboard <- load_leaderboard(year = 2026, tour = "PGA")
+rbc_heritage_field_strength <- field_strength("RBC",2026, data = leaderboard)
+kable(get_dataset_info(rbc_heritage_field_strength)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Win Leaders
+Get players with most wins
+
+__Arguments:__
+
+* year - season year
+* top_n - number of players to show; default == 10
+* file_path - path to data file (.rds or .parquet)
+* data - optional leaderboard data frame; use this instead of 'file_path' when the data is already in memory
+
+```{r win-leaders}
+leaderboard <- load_leaderboard(year = 2026, tour = "PGA")
+pga_win_leaders <- win_leaders(data = leaderboard)
+kable(get_dataset_info(pga_win_leaders)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Top 10 Leaders
+Get players with the most top 10 finishes
+
+__Arguments:__
+
+* year - season year
+* min_events - minimum events played
+* top_n - number of players to show; default == 10
+* file_path - path to data file (.rds or .parquet)
+* data - optional leaderboard data frame; use this instead of 'file_path' when the data is already in memory
+
+```{r top-10-leaders}
+leaderboard <- load_leaderboard(year = 2026, tour = "PGA")
+top10_pga_leaders <- top10_leaders(data = leaderboard)
+kable(get_dataset_info(top10_pga_leaders)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Made Cuts Percentage
+Get players by percentage of cuts made
+
+__Arguments:__
+
+* year - season year
+* min_events - minimum events played
+* top_n - number of players to show; default == 10
+* file_path - path to data file (.rds or .parquet)
+* data - optional leaderboard data frame; use this instead of 'file_path' when the data is already in memory
+
+```{r made-cuts-perc}
+leaderboard <- load_leaderboard(year = 2026, tour = "PGA")
+made_cuts_pga_leaders <- made_cuts_leaders(data = leaderboard)
+kable(get_dataset_info(made_cuts_pga_leaders)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Scoring Average Leaders
+Get players with the best scoring average
+
+__Arguments:__
+
+* year - season year
+* min_events - minimum events played
+* top_n - number of players to show; default == 10
+* file_path - path to data file (.rds or .parquet)
+* data - optional leaderboard data frame; use this instead of 'file_path' when the data is already in memory
+
+```{r scoring-avg-leaders}
+leaderboard <- load_leaderboard(year = 2026, tour = "PGA")
+pga_scoring_avg_leaders <- scoring_avg_leaders(data = leaderboard)
+kable(get_dataset_info(pga_scoring_avg_leaders)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Player Results
+Look up a player's results across tournaments
+
+__Arguments:__
+
+* name - player name (partial match, case-insensitive)
+* file_path - path to data file (.rds or .parquet)
+* data - optional leaderboard data frame; use this instead of 'file_path' when the data is already in memory
+
+```{r player-results}
+leaderboard <- load_leaderboard(year = 2026, tour = "PGA")
+scotties_results <- get_player("Scheffler", data = leaderboard)
+kable(get_dataset_info(scotties_results)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Major Championships
+Get results from four major championships
+
+__Arguments:__
+
+* year - season year
+* file_path - path to data file (.rds or .parquet)
+* data - optional leaderboard data frame; use this instead of 'file_path' when the data is already in memory
+
+```{r major-champs}
+leaderboard <- load_leaderboard(year = 2026, tour = "PGA")
+major_champs_2026 <- get_majors(2026, data = leaderboard)
+kable(get_dataset_info(major_champs_2026)) %>%
+   kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Tournament Winners
+Get all tournament winners from the leaderboard data
+
+__Arguments:__
+
+* year - season year
+* file_path - path to data file (.rds or .parquet)
+* data - optional leaderboard data frame; use this instead of 'file_path' when the data is already in memory
+
+```{r tournament-winners}
+leaderboard <- load_leaderboard(year = 2026, tour = "PGA")
+tourny_wins_2026 <- get_winners(2026, data = leaderboard)
+kable(get_dataset_info(tourny_wins_2026)) %>%
    kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
 ```
